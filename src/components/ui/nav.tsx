@@ -18,14 +18,15 @@ const mobileTabs = [
 
 export function Nav() {
   const pathname = usePathname();
-  const isActive = (href: string) => pathname === '/' && href === '#work' || pathname === href;
+  const isActive = (href: string) =>
+    (pathname === '/' && href === '#work') || pathname === href;
 
   return (
     <>
       {/* Desktop header — hidden on mobile */}
       <header className="hidden md:flex fixed top-0 inset-x-0 z-50 bg-white border-b border-black/10 h-16 px-8 items-center justify-between">
         <a href="/" aria-label="Home">
-          <Image src="/logo.png" alt="Logo" width={36} height={36} className="object-contain" />
+          <Image src="/logo.png" alt="" width={36} height={36} className="object-contain" />
         </a>
         <nav className="flex items-center gap-8">
           {links.map(({ label, href }) => (
@@ -34,7 +35,7 @@ export function Nav() {
               href={href}
               className={cn(
                 'text-sm font-medium hover:underline underline-offset-4 transition-colors',
-                isActive(href) && 'font-bold underline underline-offset-4'
+                isActive(href) && 'font-bold underline'
               )}
             >
               {label}
@@ -55,7 +56,7 @@ export function Nav() {
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         {mobileTabs.map(({ label, href, icon: Icon }) => {
-          const active = pathname === '/' && href === '#work' || pathname === href;
+          const active = isActive(href);
           return (
             <a
               key={href}

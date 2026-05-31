@@ -95,7 +95,7 @@ export default function Home() {
       </div>
 
       {/* About — slides up as hero scrolls away */}
-      <div style={{ transform: `translateY(${aboutOffset}px)`, willChange: 'transform' }}>
+      <div style={{ transform: `translateY(${aboutOffset}px)` }}>
         <AboutSection />
       </div>
     </div>

@@ -40,8 +40,8 @@ export function AboutSection() {
             </div>
 
             {/* Bio paragraphs */}
-            <div className={`reveal-up ${cls} space-y-4 text-white/75 text-base leading-relaxed`} style={{ animationDelay: '120ms' }} suppressHydrationWarning>
-              <p suppressHydrationWarning>
+            <div className={`reveal-up ${cls} space-y-4 text-white/75 text-base leading-relaxed`} style={{ animationDelay: '120ms' }}>
+              <p>
                 {"I'm a full-stack developer and tech educator who has shipped "}
                 <span className="text-white font-semibold">{"5+ live products"}</span>
                 {", trained hundreds of students through "}
@@ -50,7 +50,7 @@ export function AboutSection() {
                 <span className="text-white font-semibold">{"Ariaria Marketplace"}</span>
                 {" to digitize one of West Africa's largest trading hubs."}
               </p>
-              <p suppressHydrationWarning>
+              <p>
                 {"I work with "}
                 <span className="text-white font-semibold">{"Django, React, and PostgreSQL"}</span>
                 {", specializing in turning complex real-world problems into clean, scalable web platforms — from AI-powered ed-tech to multi-tenant e-commerce."}

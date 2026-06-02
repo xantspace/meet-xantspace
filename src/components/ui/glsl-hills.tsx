@@ -12,13 +12,15 @@ const GLSLHills = ({ width = '100vw', height = '100vh', cameraZ = 125, planeSize
     const canvas = canvasRef.current;
 
     class Plane {
-      uniforms: { time: { type: string; value: number } };
+      uniforms: { time: { type?: string; value: number }; [key: string]: { type?: string; value: number | THREE.Color } };
       mesh: THREE.Mesh;
       time: number;
 
       constructor() {
         this.uniforms = {
           time: { type: 'f', value: 0 },
+          color: { value: new THREE.Color(0.4, 0.55, 0.8) },
+          layerOpacity: { value: 0.7 },
         };
         this.mesh = this.createMesh();
         this.time = speed;
@@ -141,10 +143,12 @@ const GLSLHills = ({ width = '100vw', height = '100vh', cameraZ = 125, planeSize
               precision highp float;
               #define GLSLIFY 1
               varying vec3 vPosition;
+              uniform vec3 color;
+              uniform float layerOpacity;
 
               void main(void) {
-                float opacity = (96.0 - length(vPosition)) / 256.0 * 0.6;
-                vec3 color = vec3(0.6);
+                float fade = (96.0 - length(vPosition)) / 256.0;
+                float opacity = fade * layerOpacity;
                 gl_FragColor = vec4(color, opacity);
               }
             `,
@@ -162,7 +166,42 @@ const GLSLHills = ({ width = '100vw', height = '100vh', cameraZ = 125, planeSize
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 1, 10000);
     const clock = new THREE.Clock();
-    const plane = new Plane();
+
+    // Four hill layers: [zOffset, speedMult, color, opacity, scale]
+    // Distant = darker/bluer, slow. Foreground = brighter/purple, fast.
+    const layerConfigs: [number, number, THREE.Color, number, number][] = [
+      [-80,  0.18, new THREE.Color(0.12, 0.16, 0.38), 0.9, 1.6],  // far background, dark navy
+      [-40,  0.28, new THREE.Color(0.18, 0.24, 0.52), 0.85, 1.35], // mid-back, indigo
+      [  0,  0.45, new THREE.Color(0.28, 0.38, 0.72), 0.75, 1.1],  // midground, blue
+      [ 40,  0.65, new THREE.Color(0.38, 0.30, 0.70), 0.60, 0.9],  // foreground, violet
+    ];
+
+    const planes = layerConfigs.map(([zOffset, speedMult, color, opacity, scale]) => {
+      const p = new Plane();
+      p.mesh.position.z = zOffset;
+      p.mesh.scale.setScalar(scale);
+      p.time = speed * speedMult;
+      // Override material color and opacity per layer
+      const mat = p.mesh.material as THREE.RawShaderMaterial;
+      mat.uniforms['color'] = { value: color };
+      mat.uniforms['layerOpacity'] = { value: opacity };
+      scene.add(p.mesh);
+      return p;
+    });
+
+    // Stars
+    const starCount = 1200;
+    const starPositions = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPositions[i * 3]     = (Math.random() - 0.5) * 600;
+      starPositions[i * 3 + 1] = Math.random() * 200 + 20;
+      starPositions[i * 3 + 2] = (Math.random() - 0.5) * 600;
+    }
+    const starGeometry = new THREE.BufferGeometry();
+    starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+    const starMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.6, sizeAttenuation: true });
+    const stars = new THREE.Points(starGeometry, starMaterial);
+    scene.add(stars);
 
     let animFrameId: number;
 
@@ -175,16 +214,16 @@ const GLSLHills = ({ width = '100vw', height = '100vh', cameraZ = 125, planeSize
     };
 
     const renderLoop = () => {
-      plane.render(clock.getDelta());
+      const delta = clock.getDelta();
+      planes.forEach(p => p.render(delta));
       renderer.render(scene, camera);
       animFrameId = requestAnimationFrame(renderLoop);
     };
 
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setClearColor(0x000000, 0);
+    renderer.setClearColor(0x05071a, 1);
     camera.position.set(0, 16, cameraZ);
     camera.lookAt(new THREE.Vector3(0, 28, 0));
-    scene.add(plane.mesh);
     window.addEventListener('resize', resize);
     resize();
     renderLoop();
@@ -192,6 +231,8 @@ const GLSLHills = ({ width = '100vw', height = '100vh', cameraZ = 125, planeSize
     return () => {
       window.removeEventListener('resize', resize);
       cancelAnimationFrame(animFrameId);
+      starGeometry.dispose();
+      starMaterial.dispose();
       renderer.dispose();
     };
   }, [cameraZ, planeSize, speed]);
